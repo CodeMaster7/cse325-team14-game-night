@@ -1,0 +1,284 @@
+/*
+  Game Night theme: global design tokens and shared BEM blocks.
+
+  Why a separate file instead of editing app.css?
+  - app.css is the template's file and everyone on the team may touch it.
+    Keeping our theme in its own file means fewer merge conflicts.
+  - Styles used by MORE than one component (buttons, form fields) live here.
+    Styles used by only ONE component live in that component's .razor.css
+    file (Blazor "CSS isolation" scopes those so they can't leak out).
+
+  Units follow the whatunit.com flowchart:
+  - font-size: rem (respects the user's browser font setting)
+  - padding/margin/gap: rem, or em when it should grow with the element's text
+  - widths: % or max-width in rem/ch so things stay fluid
+  - borders and outlines: px (they should stay thin no matter the zoom)
+  - line-height: unitless (it scales with the font size)
+*/
+
+/* ---------- Design tokens (CSS custom properties) ---------- */
+/* Defining colors once on :root lets every file use var(--name), so changing
+   the brand color is a one-line edit. Values come from the design system. */
+:root {
+    --color-navy: #0b1f3a;
+    --color-royal-blue: #163a70;
+    --color-crimson: #c62839;
+    --color-crimson-dark: #a01f2e;
+    --color-gold: #d4a64a;
+    --color-background: #081523;
+    --color-surface: #1b2f4f;
+    --color-text-primary: #f5f7fa;
+    --color-text-secondary: #d9e1ea;
+    --color-border: #5c6b7a;
+    /* Lighter than --color-border so input outlines reach the 3:1 contrast
+       WCAG 2.2 asks for on form controls (success criterion 1.4.11). */
+    --color-border-strong: #7d8b99;
+    /* The template's #e50000 red is too dark to read on navy, so we use a
+       lighter red/green that passes 4.5:1 text contrast on our surfaces. */
+    --color-error: #ff8a95;
+    --color-success: #7dd3a0;
+
+    --font-heading: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    --radius-small: 0.5rem;
+    --radius-large: 1rem;
+    --shadow-card: 0 1rem 2.5rem rgb(0 0 0 / 0.35);
+    --focus-ring: 3px solid var(--color-gold);
+}
+
+/* ---------- Base page styles ---------- */
+html {
+    /* Tells the browser the page is dark, so native parts like the <select>
+       dropdown list and scrollbars use dark colors too. */
+    color-scheme: dark;
+}
+
+html,
+body {
+    background-color: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: var(--font-body);
+    line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--font-heading);
+    line-height: 1.2;
+}
+
+a {
+    color: var(--color-gold);
+}
+
+a:hover {
+    color: var(--color-text-primary);
+}
+
+/* A visible focus ring is required for keyboard users (WCAG 2.4.7).
+   :focus-visible only shows it for keyboard focus, not mouse clicks. */
+:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* ---------- Block: button ---------- */
+/* BEM = Block__Element--Modifier.
+   "button" is the block, "button--primary" is a modifier (a variation). */
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    /* 2.75rem (44px) minimum height = comfortable touch target size. */
+    min-height: 2.75rem;
+    padding: 0.625em 1.25em;
+    border: 2px solid transparent;
+    border-radius: var(--radius-small);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.button--primary {
+    background-color: var(--color-crimson);
+    color: var(--color-text-primary);
+}
+
+.button--primary:hover {
+    background-color: var(--color-crimson-dark);
+    color: var(--color-text-primary);
+}
+
+.button--outline {
+    background-color: transparent;
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+}
+
+.button--outline:hover {
+    background-color: var(--color-gold);
+    color: var(--color-navy);
+}
+
+.button--full-width {
+    width: 100%;
+}
+
+.button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* A text-only button that looks like a link (used for "Create one" etc.). */
+.button--link {
+    min-height: auto;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--color-gold);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.button--link:hover {
+    color: var(--color-text-primary);
+}
+
+/* ---------- Block: form-field ---------- */
+/* Shared by LoginForm, RegisterForm, and PasswordInput. It lives here because
+   scoped .razor.css styles only reach the component that owns the file. */
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.form-field__label {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.form-field__optional {
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.form-field__hint {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+}
+
+.form-field__input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.625em 0.875em;
+    background-color: var(--color-background);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-small);
+    color: var(--color-text-primary);
+    font-family: var(--font-body);
+    font-size: 1rem;
+}
+
+.form-field__input::placeholder {
+    color: var(--color-text-secondary);
+    opacity: 0.75;
+}
+
+/* Blazor adds the classes "valid", "invalid", and "modified" to inputs
+   inside an EditForm. We restyle them to match the dark theme. */
+.form-field__input.invalid {
+    outline: none;
+    border-color: var(--color-error);
+}
+
+.form-field__input.valid.modified {
+    outline: none;
+    border-color: var(--color-success);
+}
+
+/* Declared after .invalid so the gold focus ring always wins when focused. */
+.form-field__input:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 1px;
+}
+
+/* <ValidationMessage> renders <div class="validation-message">. */
+.form-field .validation-message {
+    font-size: 0.875rem;
+    color: var(--color-error);
+}
+
+/* Checkbox row: "Remember me". */
+.form-field--inline {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.form-field__checkbox {
+    width: 1.25rem;
+    height: 1.25rem;
+    /* accent-color recolors native checkboxes without rebuilding them. */
+    accent-color: var(--color-gold);
+}
+
+/* ---------- Block: auth-form ---------- */
+/* Global (not scoped) because <EditForm> renders the <form> tag from inside
+   a child component, and scoped CSS can't reach it. */
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+}
+
+/* Empty status containers shouldn't add an extra gap. */
+.auth-form__status:empty {
+    display: none;
+}
+
+.auth-form__switch {
+    margin: 0;
+    text-align: center;
+    font-size: 0.9375rem;
+    color: var(--color-text-secondary);
+}
+
+/* ---------- Block: form-status ---------- */
+/* The message shown after the user submits a form. */
+.form-status {
+    margin: 0;
+    padding: 0.75em 1em;
+    border-left: 4px solid var(--color-gold);
+    border-radius: var(--radius-small);
+    background-color: rgb(212 166 74 / 0.12);
+    color: var(--color-text-primary);
+    font-size: 0.9375rem;
+}
+
+.form-status--error {
+    border-left-color: var(--color-error);
+    background-color: rgb(255 138 149 / 0.12);
+}
+
+/* Respect users who turn on "reduce motion" in their operating system. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}

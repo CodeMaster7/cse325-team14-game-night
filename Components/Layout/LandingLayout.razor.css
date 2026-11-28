@@ -1,0 +1,94 @@
+/*
+  CSS isolation: Blazor rewrites these selectors so they only match elements
+  in LandingLayout.razor. Another file can reuse ".landing-layout" without a clash.
+*/
+
+.landing-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    /* Two soft "spotlights" of royal blue and crimson over the navy page. */
+    background:
+        radial-gradient(circle at 15% 10%, rgb(22 58 112 / 0.55), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgb(198 40 57 / 0.18), transparent 40%),
+        var(--color-background);
+}
+
+.landing-layout__skip-link {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    padding: 0.5em 1em;
+    background-color: var(--color-gold);
+    border-radius: var(--radius-small);
+    color: var(--color-navy);
+    font-weight: 600;
+    /* Moved off-screen (not display:none) so screen readers can still find it. */
+    transform: translateY(-200%);
+}
+
+.landing-layout__skip-link:focus {
+    transform: translateY(0);
+}
+
+.landing-layout__header {
+    width: 100%;
+    max-width: 75rem;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem;
+}
+
+.landing-layout__main {
+    flex: 1;
+    width: 100%;
+    max-width: 75rem;
+    margin: 0 auto;
+    padding: 1rem 1.5rem 3rem;
+}
+
+/* main only gets focus from the skip link, so no ring is needed there. */
+.landing-layout__main:focus {
+    outline: none;
+}
+
+.landing-layout__footer {
+    padding: 1.5rem;
+    border-top: 1px solid var(--color-border);
+    text-align: center;
+}
+
+.landing-layout__copyright {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+}
+
+/* Copied from MainLayout.razor.css: scoped CSS from that file doesn't reach
+   this layout, so without this the error bar would always be visible. */
+#blazor-error-ui {
+    color-scheme: light only;
+    background: lightyellow;
+    color: #000;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+/* Our global gold link color is unreadable on light yellow, so override it. */
+#blazor-error-ui a {
+    color: var(--color-navy);
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}

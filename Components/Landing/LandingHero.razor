@@ -1,0 +1,102 @@
+@*
+    LandingHero: the left side of the landing page. It explains what Game Night
+    is and has buttons that open the right tab in the auth panel.
+    It doesn't know how the auth panel works. It just raises OnCreateAccount or
+    OnLogIn and lets the page decide what to do.
+*@
+
+<section class="landing-hero" aria-labelledby="landing-hero-title">
+    <p class="landing-hero__eyebrow">For board game enthusiasts</p>
+
+    @* Only one h1 per page, and this is it. Routes.razor's <FocusOnNavigate>
+       moves focus to the h1 after navigation so screen readers start here. *@
+    <h1 id="landing-hero-title" class="landing-hero__title">
+        Your shelf, your game nights, your
+        <span class="landing-hero__highlight">bragging rights.</span>
+    </h1>
+
+    <p class="landing-hero__lead">
+        Game Night keeps your board game collection, upcoming game nights, and
+        score history in one place, so you spend less time organizing and more
+        time playing.
+    </p>
+
+    <div class="landing-hero__actions">
+        <button type="button" class="button button--primary" @onclick="OnCreateAccount">
+            Create free account
+        </button>
+        <button type="button" class="button button--outline" @onclick="OnLogIn">
+            Log in
+        </button>
+    </div>
+
+    @* A real list (<ul>) so screen readers say "list, 3 items". *@
+    <ul class="landing-hero__features">
+        @foreach (var feature in features)
+        {
+            <li class="landing-hero__feature">
+                <span class="landing-hero__feature-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+                         fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="@feature.IconPath" />
+                    </svg>
+                </span>
+                <span class="landing-hero__feature-text">
+                    <strong class="landing-hero__feature-title">@feature.Title</strong>
+                    @feature.Description
+                </span>
+            </li>
+        }
+    </ul>
+
+    <div class="landing-hero__shelf">
+        <p class="landing-hero__shelf-label">Track favorites like</p>
+        <ul class="landing-hero__chips">
+            @foreach (var game in sampleGames)
+            {
+                <li class="landing-hero__chip">@game</li>
+            }
+        </ul>
+    </div>
+</section>
+
+@code {
+    // EventCallback is how a child tells its parent "something happened".
+    // It's the Blazor version of passing an onClick function as a prop in React.
+    [Parameter]
+    public EventCallback OnCreateAccount { get; set; }
+
+    [Parameter]
+    public EventCallback OnLogIn { get; set; }
+
+    // A record is a short way to write a small class that just holds data.
+    // Keeping the feature content in data (instead of three copied <li> blocks)
+    // means adding a fourth feature is one line.
+    private sealed record Feature(string Title, string Description, string IconPath);
+
+    private static readonly Feature[] features =
+    [
+        new("Manage your collection",
+            "Log every game you own and see player counts and play time at a glance.",
+            // Stacked layers icon
+            "M12 3 3 7.5 12 12l9-4.5L12 3z M3 12l9 4.5 9-4.5 M3 16.5 12 21l9-4.5"),
+        new("Plan game nights",
+            "Pick a date, choose the games, and see who's coming.",
+            // Calendar icon
+            "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M3 10h18 M8 3v4 M16 3v4"),
+        new("Keep score",
+            "Record results after every game and track who's on top.",
+            // Trophy icon
+            "M8 4h8v5a4 4 0 0 1-8 0V4z M8 6H5a3 3 0 0 0 3 4 M16 6h3a3 3 0 0 1-3 4 M12 13v4 M8 21h8 M10 17h4v4h-4z"),
+    ];
+
+    private static readonly string[] sampleGames =
+    [
+        "Catan",
+        "Ticket to Ride",
+        "Azul",
+        "Carcassonne",
+        "Codenames",
+    ];
+}

@@ -1,0 +1,101 @@
+@*
+    LoginForm: the "Log In" form. It only collects and validates input; the
+    tab switching lives in AuthPanel. Nothing is sent to a server yet.
+*@
+
+@* EditForm is Blazor's form component. It tracks which fields changed, runs
+   validation, and calls OnValidSubmit only when every rule passes.
+   novalidate turns off the browser's own popup bubbles so users only see
+   our styled messages. *@
+<EditForm Model="model"
+          OnValidSubmit="HandleValidSubmitAsync"
+          OnInvalidSubmit="HandleInvalidSubmit"
+          class="auth-form"
+          novalidate>
+    @* Reads the [Required], [EmailAddress], etc. attributes on LoginFormModel. *@
+    <DataAnnotationsValidator />
+
+    <div class="form-field">
+        <label class="form-field__label" for="login-email">Email</label>
+        @* autocomplete="email" lets browsers and password managers fill this in. *@
+        <InputText id="login-email"
+                   type="email"
+                   class="form-field__input"
+                   @bind-Value="model.Email"
+                   autocomplete="email"
+                   placeholder="you@example.com" />
+        @* The lambda () => model.Email tells ValidationMessage which property
+           to show errors for. *@
+        <ValidationMessage For="() => model.Email" />
+    </div>
+
+    <PasswordInput Id="login-password"
+                   Label="Password"
+                   AutoComplete="current-password"
+                   @bind-Value="model.Password" />
+
+    <div class="form-field form-field--inline">
+        <InputCheckbox id="login-remember" class="form-field__checkbox" @bind-Value="model.RememberMe" />
+        <label class="form-field__label" for="login-remember">Remember me</label>
+    </div>
+
+    @* disabled while "submitting" so a double-click can't send the form twice. *@
+    <button type="submit" class="button button--primary button--full-width" disabled="@isSubmitting">
+        @(isSubmitting ? "Logging in..." : "Log In")
+    </button>
+
+    @* role="status" makes this a live region: screen readers read out new
+       text that appears inside it. It's always rendered (even when empty)
+       because some screen readers ignore live regions that show up late. *@
+    <div class="auth-form__status" role="status">
+        @if (statusMessage is not null)
+        {
+            <p class="form-status @(statusIsError ? "form-status--error" : null)">@statusMessage</p>
+        }
+    </div>
+
+    <p class="auth-form__switch">
+        New to Game Night?
+        <button type="button" class="button button--link" @onclick="OnSwitchToRegister">Create an account</button>
+    </p>
+</EditForm>
+
+@code {
+    /// <summary>
+    /// Raised when the user clicks "Create an account". The parent (AuthPanel)
+    /// decides what that means. This form doesn't need to know about tabs.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnSwitchToRegister { get; set; }
+
+    // The object the form reads from and writes to. @bind-Value keeps the inputs
+    // and these properties in sync.
+    private readonly LoginFormModel model = new();
+
+    private bool isSubmitting;
+    private string? statusMessage;
+    private bool statusIsError;
+
+    private async Task HandleValidSubmitAsync()
+    {
+        isSubmitting = true;
+        statusMessage = null;
+
+        // TODO (backend): replace this fake delay with a call to the login API,
+        // then send the user to the dashboard with NavigationManager.NavigateTo("/dashboard").
+        // The delay lets us see the "Logging in..." state while there is no server.
+        await Task.Delay(800);
+
+        statusIsError = false;
+        statusMessage = $"Looks good! Logging in as {model.Email} will work once the backend is connected.";
+        isSubmitting = false;
+    }
+
+    // Runs when the user submits with errors. The messages under each field
+    // already explain the problem; this one line gets read by screen readers.
+    private void HandleInvalidSubmit()
+    {
+        statusIsError = true;
+        statusMessage = "Please fix the highlighted fields and try again.";
+    }
+}

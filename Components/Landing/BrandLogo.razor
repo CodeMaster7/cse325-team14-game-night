@@ -1,0 +1,23 @@
+@*
+    BrandLogo: the dice icon plus the "Game Night" name.
+    It's its own component so the landing page and (later) the dashboard
+    header show exactly the same logo. Change it once, it updates everywhere.
+*@
+
+<a class="brand" href="/" aria-label="Game Night home">
+    @* Inline SVG = no extra network request, and it scales to any size.
+       aria-hidden="true" hides it from screen readers because the link's
+       aria-label already says what it is. *@
+    <svg class="brand__icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <rect x="4" y="4" width="40" height="40" rx="9" fill="#c62839" />
+        <circle cx="15" cy="15" r="4" fill="#f5f7fa" />
+        <circle cx="33" cy="15" r="4" fill="#f5f7fa" />
+        <circle cx="24" cy="24" r="4" fill="#f5f7fa" />
+        <circle cx="15" cy="33" r="4" fill="#f5f7fa" />
+        <circle cx="33" cy="33" r="4" fill="#f5f7fa" />
+    </svg>
+    <span class="brand__text">
+        <span class="brand__name">Game Night</span>
+        <span class="brand__tagline">Board Game Manager</span>
+    </span>
+</a>

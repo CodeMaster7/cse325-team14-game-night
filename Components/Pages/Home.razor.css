@@ -1,0 +1,18 @@
+/* Mobile first: one column (hero on top, form below).
+   Bigger screens get extra rules in the media query below. */
+.landing-page {
+    display: grid;
+    gap: 3rem;
+    align-items: center;
+    padding-top: 1rem;
+}
+
+/* At about 900px wide (56em) there's room for two columns side by side.
+   fr = "fraction of the leftover space", so the hero gets slightly more. */
+@media (min-width: 56em) {
+    .landing-page {
+        grid-template-columns: 1.15fr 1fr;
+        gap: 4rem;
+        padding-top: 2rem;
+    }
+}

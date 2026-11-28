@@ -1,0 +1,66 @@
+.auth-panel {
+    width: 100%;
+    /* Wide enough for comfortable inputs, never too wide to scan. */
+    max-width: 28rem;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-large);
+    box-shadow: var(--shadow-card);
+}
+
+.auth-panel__heading {
+    margin: 0 0 0.25rem;
+    font-size: 1.625rem;
+    font-weight: 700;
+}
+
+.auth-panel__intro {
+    margin: 0 0 1.5rem;
+    color: var(--color-text-secondary);
+}
+
+.auth-panel__tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.auth-panel__tab {
+    min-height: 2.75rem;
+    padding: 0.625em 0.5em;
+    background: none;
+    border: 0;
+    /* Transparent bottom border keeps both tabs the same height, so nothing
+       shifts when one becomes active. */
+    border-bottom: 3px solid transparent;
+    color: var(--color-text-secondary);
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.auth-panel__tab:hover {
+    color: var(--color-text-primary);
+}
+
+/* Active tab changes color, weight, AND border, so it isn't shown by color
+   alone (WCAG 1.4.1). Gold reaches 3:1 against the surface; crimson doesn't. */
+.auth-panel__tab--active {
+    border-bottom-color: var(--color-gold);
+    color: var(--color-text-primary);
+    font-weight: 600;
+}
+
+/* Bigger padding once there's room. Media queries use em (whatunit.com):
+   em-based breakpoints respond correctly when users zoom text. */
+@media (min-width: 30em) {
+    .auth-panel {
+        padding: 2.5rem 2.25rem;
+    }
+}

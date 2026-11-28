@@ -1,0 +1,40 @@
+@inherits LayoutComponentBase
+
+@*
+    LandingLayout is a second layout just for public pages (people who are not
+    logged in yet). MainLayout with its sidebar is saved for the dashboard.
+    A page picks this layout with:  @layout LandingLayout
+
+    Note: Razor comments like this one (with the at-sign and star) are removed
+    on the server. HTML comments get sent to the browser, so use Razor comments
+    for notes meant for developers.
+*@
+
+<div class="landing-layout">
+    @* Skip link: keyboard and screen reader users can jump past the header.
+       It stays hidden until it gets keyboard focus (see LandingLayout.razor.css). *@
+    <a class="landing-layout__skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="landing-layout__header">
+        <BrandLogo />
+    </header>
+
+    @* tabindex="-1" lets the skip link move focus here even though <main> is not
+       normally focusable. *@
+    <main id="main-content" class="landing-layout__main" tabindex="-1">
+        @Body
+    </main>
+
+    <footer class="landing-layout__footer">
+        <p class="landing-layout__copyright">
+            &copy; @DateTime.Now.Year Game Night &middot; CSE 325 Team 14
+        </p>
+    </footer>
+</div>
+
+@* Blazor shows this bar when something crashes. Every layout needs it. *@
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

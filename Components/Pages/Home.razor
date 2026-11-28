@@ -1,0 +1,48 @@
+﻿@page "/"
+@layout LandingLayout
+
+@*
+    @rendermode InteractiveServer: after the first load, clicks and typing are
+    handled in C# on the server over a live SignalR connection. That's what
+    lets tabs switch and validation messages appear without reloading the page.
+    Child components (AuthPanel, LoginForm, ...) inherit this render mode.
+*@
+@rendermode InteractiveServer
+
+@* PageTitle sets the browser tab text, and HeadContent adds tags to <head>.
+   A clear title and meta description help screen readers, search engines,
+   and the Lighthouse SEO score. *@
+<PageTitle>Game Night | Log in or create your account</PageTitle>
+<HeadContent>
+    <meta name="description" content="Game Night helps board game fans manage their collection, plan game nights, and keep score. Log in or create a free account." />
+</HeadContent>
+
+<div class="landing-page">
+    <LandingHero OnCreateAccount="() => ShowAuthModeAsync(AuthMode.Register)"
+                 OnLogIn="() => ShowAuthModeAsync(AuthMode.Login)" />
+
+    @* @ref stores a reference to the component so we can call its public
+       FocusTabAsync method. @bind-Mode keeps authMode here and Mode inside
+       AuthPanel in sync in both directions. *@
+    <AuthPanel @ref="authPanel" @bind-Mode="authMode" />
+</div>
+
+@code {
+    // The page owns which tab is showing ("lifting state up"), because two
+    // sibling components (the hero and the auth panel) both need to change it.
+    private AuthMode authMode = AuthMode.Login;
+
+    private AuthPanel? authPanel;
+
+    private async Task ShowAuthModeAsync(AuthMode mode)
+    {
+        authMode = mode;
+
+        // On phones the form sits below the hero. Focusing the tab scrolls it
+        // into view and tells screen reader users where they ended up.
+        if (authPanel is not null)
+        {
+            await authPanel.FocusTabAsync(mode);
+        }
+    }
+}
