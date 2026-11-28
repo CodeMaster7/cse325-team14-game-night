@@ -1,0 +1,116 @@
+
+/* ---------- Block: event-item ---------- */
+
+.event-item {
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-primary);
+}
+
+/* ---------- Game information ---------- */
+
+.event-item__game {
+    color: var(--color-gold);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.event-item__description {
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+}
+
+/* ---------- Event availability ---------- */
+
+.event-item__status {
+    color: var(--color-success);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.event-item__status--full {
+    color: var(--color-error);
+}
+
+/* ---------- Event title ---------- */
+
+.event-item__title {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+/* ---------- Event details ---------- */
+
+.event-item__details {
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+}
+
+.event-item__details p {
+    margin-bottom: 0.5rem;
+}
+
+.event-item__details p:last-child {
+    margin-bottom: 0;
+}
+
+/* ---------- Game image ---------- */
+
+.event-item__image {
+    display: block;
+    width: clamp(5rem, 15vw, 8rem);
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    border-radius: var(--radius-small);
+}
+
+/* ---------- Participants ---------- */
+
+.event-item__participants {
+    padding: 1rem;
+    background-color: var(--color-surface);
+    border-radius: var(--radius-small);
+}
+
+.event-item__participants h3 {
+    color: var(--color-gold);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.event-item__avatar {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: var(--color-royal-blue);
+    color: var(--color-text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.event-item__role {
+    color: var(--color-gold);
+    font-size: 0.75rem;
+}
+
+/* ---------- Responsive styles ---------- */
+
+@media (max-width: 575.98px) {
+    .event-item__title {
+        font-size: 1.25rem;
+    }
+
+    .event-item__details {
+        font-size: 0.875rem;
+    }
+
+    .event-item__participants {
+        padding: 0.75rem;
+    }
+}
