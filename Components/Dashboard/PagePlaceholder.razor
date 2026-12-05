@@ -1,0 +1,22 @@
+@*
+    PagePlaceholder: a simple "coming soon" block for dashboard pages that
+    haven't been built yet. It keeps every sidebar link working (no 404s)
+    and gives each teammate a ready-made page file to build their feature in.
+    When a page is built, delete the <PagePlaceholder> line and replace it.
+*@
+
+<section class="page-placeholder" aria-labelledby="page-placeholder-title">
+    @* Each page has exactly one h1. Routes.razor's <FocusOnNavigate> moves
+       focus to it after navigation so screen readers announce the new page. *@
+    <h1 id="page-placeholder-title" class="page-placeholder__title">@Title</h1>
+    <p class="page-placeholder__description">@Description</p>
+    <p class="page-placeholder__badge">Coming soon</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = string.Empty;
+}

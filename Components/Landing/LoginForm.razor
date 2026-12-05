@@ -61,6 +61,11 @@
 </EditForm>
 
 @code {
+    // [Inject] asks Blazor for a built-in service. NavigationManager can read
+    // the current URL and move the user to another page.
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
     /// <summary>
     /// Raised when the user clicks "Create an account". The parent (AuthPanel)
     /// decides what that means. This form doesn't need to know about tabs.
@@ -82,13 +87,12 @@
         statusMessage = null;
 
         // TODO (backend): replace this fake delay with a call to the login API,
-        // then send the user to the dashboard with NavigationManager.NavigateTo("/dashboard").
+        // and only navigate when the email and password are correct.
         // The delay lets us see the "Logging in..." state while there is no server.
         await Task.Delay(800);
 
-        statusIsError = false;
-        statusMessage = $"Looks good! Logging in as {model.Email} will work once the backend is connected.";
-        isSubmitting = false;
+        // NavigateTo changes the page from C#, like clicking a link.
+        Navigation.NavigateTo("dashboard");
     }
 
     // Runs when the user submits with errors. The messages under each field

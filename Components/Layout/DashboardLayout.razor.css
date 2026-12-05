@@ -1,0 +1,136 @@
+/*
+  grid-template-areas draws the layout with names, like a little map.
+  Each child then says which area it lives in with grid-area.
+*/
+.dashboard-layout {
+    display: grid;
+    min-height: 100vh;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+        "header"
+        "sidebar"
+        "main";
+    background-color: var(--color-background);
+}
+
+.dashboard-layout__skip-link {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    padding: 0.5em 1em;
+    background-color: var(--color-gold);
+    border-radius: var(--radius-small);
+    color: var(--color-navy);
+    font-weight: 600;
+    /* Off-screen (not display:none) so it can still receive keyboard focus. */
+    transform: translateY(-200%);
+}
+
+.dashboard-layout__skip-link:focus {
+    transform: translateY(0);
+}
+
+.dashboard-layout__header {
+    grid-area: header;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 1.5rem;
+    background-color: var(--color-navy);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.dashboard-layout__logout {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 2.75rem;
+    padding: 0.5em 1em;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-small);
+    color: var(--color-text-primary);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.dashboard-layout__logout:hover {
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+}
+
+.dashboard-layout__logout-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.dashboard-layout__sidebar {
+    grid-area: sidebar;
+    /* min-width: 0 lets the nav row shrink and scroll instead of
+       stretching the whole page wider than the phone screen. */
+    min-width: 0;
+    background-color: var(--color-navy);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.dashboard-layout__main {
+    grid-area: main;
+    min-width: 0;
+    padding: 2rem 1.5rem 3rem;
+}
+
+/* main only gets focus from the skip link, so no ring is needed. */
+.dashboard-layout__main:focus {
+    outline: none;
+}
+
+@media (min-width: 56em) {
+    .dashboard-layout {
+        /* 15rem sidebar, the rest for content. */
+        grid-template-columns: 15rem 1fr;
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "header header"
+            "sidebar main";
+    }
+
+    .dashboard-layout__sidebar {
+        border-bottom: 0;
+        border-right: 1px solid var(--color-border);
+    }
+
+    .dashboard-layout__main {
+        padding: 2.5rem 2.5rem 3rem;
+    }
+}
+
+/* Copied from LandingLayout.razor.css: scoped CSS doesn't cross layouts, so
+   each layout needs its own copy or the error bar would always show. */
+#blazor-error-ui {
+    color-scheme: light only;
+    background: lightyellow;
+    color: #000;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui a {
+    color: var(--color-navy);
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}
