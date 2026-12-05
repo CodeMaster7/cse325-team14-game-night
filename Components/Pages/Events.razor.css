@@ -1,0 +1,62 @@
+
+/* ---------- Block: events-page ---------- */
+
+.events-page {
+    width: 100%;
+    max-width: 56rem;
+    margin-inline: auto;
+}
+
+/* ---------- Page header ---------- */
+
+.events-page__header h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+}
+
+.events-page__header p {
+    color: var(--color-text-secondary);
+    font-size: 1rem;
+    max-width: 65ch;
+    margin-bottom: 0;
+}
+
+/* ---------- Event filters ---------- */
+
+.events-page__filters {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+/* ---------- Events list ---------- */
+
+.events-page__list {
+    width: 100%;
+}
+
+/* ---------- Empty state ---------- */
+
+.events-page__empty {
+    color: var(--color-text-secondary);
+}
+
+.events-page__empty h2 {
+    color: var(--color-text-primary);
+    font-size: 1.5rem;
+}
+
+/* ---------- Responsive styles ---------- */
+
+@media (max-width: 575.98px) {
+
+    .events-page {
+        padding-inline: 1rem;
+    }
+
+    .events-page__header p {
+        font-size: 0.875rem;
+    }
+
+}

@@ -1,0 +1,137 @@
+
+@namespace BoardGamePlatform.Components.Events
+
+<article class="event-item py-4">
+
+    <!-- Game name and availability -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+
+        <span class="event-item__game">
+            @Event.GameName
+        </span>
+
+        <span class="event-item__status
+            @(Event.IsFull ? "event-item__status--full" : "")">
+
+            @(Event.IsFull ? "Full" : "Open spots")
+
+        </span>
+
+    </div>
+
+    <!-- Game description -->
+    <p class="event-item__description mb-3">
+        @Event.Description
+    </p>
+
+    <!-- Event title -->
+    <h2 class="event-item__title mb-3">
+        @Event.Title
+    </h2>
+
+    <!-- Event details and game image -->
+    <div class="row align-items-start g-3 mb-3">
+
+        <div class="col event-item__details">
+
+            <p>@Event.Date.ToString("MMMM d · h:mm tt")</p>
+
+            <p>@Event.Location</p>
+
+            <p>Hosted by @Event.Host</p>
+
+            <p>@Event.PlayerCount / @Event.MaxPlayers players</p>
+
+        </div>
+
+        <div class="col-auto">
+
+            <img src="@Event.ImageUrl"
+                 alt="@Event.GameName board game"
+                 class="event-item__image" />
+
+        </div>
+
+    </div>
+
+    <!-- Join / Leave button -->
+    <button type="button"
+            class="button @(HasJoined ? "button--outline" : "button--primary")"
+            disabled="@((Event.IsFull && !HasJoined) || CurrentPlayer == Event.Host)"
+            @onclick="ToggleParticipation">
+
+        @(CurrentPlayer == Event.Host ? "Hosting" :
+          HasJoined ? "Leave Event" :
+          Event.IsFull ? "Event Full" : "Join Event")
+
+    </button>
+
+    <!-- Participants list -->
+    @if (HasJoined)
+    {
+        <section class="event-item__participants mt-3">
+
+            <h3>Participants (@Event.PlayerCount)</h3>
+
+            <ul class="list-unstyled d-flex flex-wrap gap-3 mb-0">
+
+                @foreach (var player in Event.Players)
+                {
+                    <li class="d-flex align-items-center gap-2">
+
+                        <span class="event-item__avatar">
+                            @player[0]
+                        </span>
+
+                        <span>@player</span>
+
+                        @if (player == Event.Host)
+                        {
+                            <small class="event-item__role">Host</small>
+                        }
+                        else if (player == CurrentPlayer)
+                        {
+                            <small class="event-item__role">You</small>
+                        }
+
+                    </li>
+                }
+
+            </ul>
+
+        </section>
+    }
+
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public GameEvent Event { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string CurrentPlayer { get; set; } = "";
+
+    [Parameter]
+    public EventCallback OnParticipationChanged { get; set; }
+
+    private bool HasJoined => Event.IsJoined(CurrentPlayer);
+
+    private async Task ToggleParticipation()
+    {
+        bool changed;
+
+        if (HasJoined)
+        {
+            changed = Event.Leave(CurrentPlayer);
+        }
+        else
+        {
+            changed = Event.Join(CurrentPlayer);
+        }
+
+        if (changed)
+        {
+            await OnParticipationChanged.InvokeAsync();
+        }
+    }
+}

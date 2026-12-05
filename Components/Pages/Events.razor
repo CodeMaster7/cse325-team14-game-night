@@ -1,0 +1,177 @@
+
+@page "/events"
+@layout LandingLayout
+@using BoardGamePlatform.Components.Events
+@rendermode InteractiveServer
+
+<PageTitle>Game Night | Events</PageTitle>
+
+<HeadContent>
+    <meta name="description"
+          content="Discover upcoming board game events, join game nights, and connect with other players." />
+</HeadContent>
+
+<section class="events-page container py-4">
+
+    <!-- Page header -->
+    <header class="events-page__header mb-4">
+
+        <h1>Game Events</h1>
+
+        <p>
+            Discover upcoming game nights and connect with other players.
+        </p>
+
+    </header>
+
+    <!-- Event filters -->
+    <div class="events-page__filters d-flex flex-wrap gap-3 mb-3">
+
+        <button type="button"
+                class="button @(ShowMyEvents
+                    ? "button--outline"
+                    : "button--primary")"
+                @onclick="ShowAllEvents">
+
+            All Events
+
+        </button>
+
+        <button type="button"
+                class="button @(ShowMyEvents
+                    ? "button--primary"
+                    : "button--outline")"
+                @onclick="ShowJoinedEvents">
+
+            My Events (@JoinedCount)
+
+        </button>
+
+    </div>
+
+    <!-- Events list -->
+    @if (FilteredEvents.Any())
+    {
+        <div class="events-page__list">
+
+            @foreach (var gameEvent in FilteredEvents)
+            {
+                <EventsListItem
+                    @key="gameEvent.Id"
+                    Event="@gameEvent"
+                    CurrentPlayer="@CurrentPlayer"
+                    OnParticipationChanged="RefreshEvents" />
+            }
+
+        </div>
+    }
+    else
+    {
+        <div class="events-page__empty text-center py-5">
+
+            <h2>No events found</h2>
+
+            <p>
+                @(ShowMyEvents
+                    ? "You haven't joined any events yet."
+                    : "There are no upcoming events.")
+            </p>
+
+            @if (ShowMyEvents)
+            {
+                <button type="button"
+                        class="button button--outline"
+                        @onclick="ShowAllEvents">
+
+                    Explore Events
+
+                </button>
+            }
+
+        </div>
+    }
+
+</section>
+
+@code {
+
+    // Temporary current player
+    private string CurrentPlayer = "Alex";
+
+    // Filter state
+    private bool ShowMyEvents = false;
+
+    // Number of events joined by the current player
+    private int JoinedCount =>
+        GameEvents.Count(e => e.IsJoined(CurrentPlayer));
+
+    // Filter and sort events
+    private IEnumerable<GameEvent> FilteredEvents =>
+        GameEvents
+            .Where(e => !ShowMyEvents || e.IsJoined(CurrentPlayer))
+            .OrderBy(e => e.Date);
+
+    // Temporary event data
+    private List<GameEvent> GameEvents = new()
+    {
+        new GameEvent
+        {
+            Id = 1,
+            GameName = "Ticket to Ride",
+            Title = "Weekend Board Games",
+            Description = "Build railway routes and explore the country with friends.",
+            ImageUrl = "/images/ticket-to-ride.jpg",
+            Date = new DateTime(2026, 12, 5, 16, 0, 0),
+            Location = "Provo, UT",
+            Host = "Emily",
+            MaxPlayers = 5,
+            Players = new() { "Emily", "Sophia" }
+        },
+
+        new GameEvent
+        {
+            Id = 2,
+            GameName = "Catan",
+            Title = "Friday Strategy Night",
+            Description = "Trade resources, build settlements and compete for victory.",
+            ImageUrl = "/images/catan.jpg",
+            Date = new DateTime(2026, 12, 4, 18, 0, 0),
+            Location = "Lehi, UT",
+            Host = "Daniel",
+            MaxPlayers = 5,
+            Players = new() { "Daniel", "Sarah", "Michael" }
+        },
+
+        new GameEvent
+        {
+            Id = 3,
+            GameName = "Chess",
+            Title = "Chess Challenge",
+            Description = "Challenge another player in a classic strategy game.",
+            ImageUrl = "/images/chess.jpg",
+            Date = new DateTime(2026, 12, 6, 17, 0, 0),
+            Location = "Orem, UT",
+            Host = "James",
+            MaxPlayers = 2,
+            Players = new() { "James" }
+        }
+    };
+
+    // Display all events
+    private void ShowAllEvents()
+    {
+        ShowMyEvents = false;
+    }
+
+    // Display joined events only
+    private void ShowJoinedEvents()
+    {
+        ShowMyEvents = true;
+    }
+
+    // Refresh the page after a participation change
+    private void RefreshEvents()
+    {
+        StateHasChanged();
+    }
+}
