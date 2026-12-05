@@ -4,7 +4,7 @@
     header show exactly the same logo. Change it once, it updates everywhere.
 *@
 
-<a class="brand" href="/" aria-label="Game Night home">
+<a class="brand" href="@Href" aria-label="Game Night home">
     @* Inline SVG = no extra network request, and it scales to any size.
        aria-hidden="true" hides it from screen readers because the link's
        aria-label already says what it is. *@
@@ -21,3 +21,12 @@
         <span class="brand__tagline">Board Game Manager</span>
     </span>
 </a>
+
+@code {
+    /// <summary>
+    /// Where the logo links to. Public pages use "/" (the landing page); the
+    /// dashboard passes "dashboard" so the logo takes signed-in users "home".
+    /// </summary>
+    [Parameter]
+    public string Href { get; set; } = "/";
+}

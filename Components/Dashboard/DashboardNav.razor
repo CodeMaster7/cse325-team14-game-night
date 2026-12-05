@@ -1,0 +1,59 @@
+@*
+    DashboardNav: the list of links in the dashboard sidebar.
+    On wide screens it's a vertical sidebar; on phones the same links become a
+    row you can swipe sideways (see DashboardNav.razor.css). No C# state or
+    JavaScript is needed for either, so this stays a plain static component.
+*@
+
+@* <nav> + aria-label tells screen readers "this is the Dashboard navigation",
+   so users can jump straight to it from their landmarks list. *@
+<nav class="dashboard-nav" aria-label="Dashboard">
+    <ul class="dashboard-nav__list">
+        @foreach (var item in navItems)
+        {
+            <li class="dashboard-nav__item">
+                @* NavLink is Blazor's version of <a>. It compares its href to the
+                   current URL and adds ActiveClass when they match, so the
+                   current page is highlighted without writing any C#.
+                   It also adds aria-current="page" for screen readers. *@
+                <NavLink class="dashboard-nav__link"
+                         ActiveClass="dashboard-nav__link--active"
+                         href="@item.Href"
+                         Match="NavLinkMatch.Prefix">
+                    <svg class="dashboard-nav__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+                         fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="@item.IconPath" />
+                    </svg>
+                    <span class="dashboard-nav__label">@item.Label</span>
+                </NavLink>
+            </li>
+        }
+    </ul>
+</nav>
+
+@code {
+    // One record per link. Adding a page to the sidebar = adding one line below.
+    private sealed record NavItem(string Label, string Href, string IconPath);
+
+    // Hrefs have no leading slash on purpose: they're resolved against
+    // <base href="/"> in App.razor, which keeps working if the app is ever
+    // hosted under a sub-folder.
+    // Match="Prefix" above means "/events/5" (a future event details page)
+    // still highlights "Game Nights".
+    private static readonly NavItem[] navItems =
+    [
+        new("Home", "dashboard",
+            "M3 11 12 3l9 8 M5 10v10h5v-6h4v6h5V10"),
+        new("Discover Games", "discover",
+            "M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14z M21 21l-5-5"),
+        new("My Collection", "collection",
+            "M12 3 3 7.5 12 12l9-4.5L12 3z M3 12l9 4.5 9-4.5 M3 16.5 12 21l9-4.5"),
+        new("Game Nights", "events",
+            "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M3 10h18 M8 3v4 M16 3v4"),
+        new("Players", "players",
+            "M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8z M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1 M16 3.5a4 4 0 0 1 0 7 M22 21v-1a6 6 0 0 0-4-5.6"),
+        new("Profile", "profile",
+            "M12 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8z M4 21v-1a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v1"),
+    ];
+}

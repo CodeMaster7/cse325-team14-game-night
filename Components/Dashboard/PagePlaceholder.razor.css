@@ -1,0 +1,29 @@
+.page-placeholder {
+    max-width: 56rem;
+}
+
+.page-placeholder__title {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.75rem, 1.25rem + 2vw, 2.5rem);
+    font-weight: 700;
+}
+
+.page-placeholder__description {
+    margin: 0 0 1.5rem;
+    max-width: 65ch;
+    color: var(--color-text-secondary);
+    font-size: 1.0625rem;
+}
+
+/* A pill-shaped label, like the badges in the design system. */
+.page-placeholder__badge {
+    display: inline-block;
+    margin: 0;
+    padding: 0.25em 0.875em;
+    background-color: rgb(212 166 74 / 0.12);
+    border: 1px solid var(--color-gold);
+    border-radius: 999px;
+    color: var(--color-gold);
+    font-size: 0.875rem;
+    font-weight: 600;
+}

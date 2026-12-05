@@ -64,8 +64,8 @@
     color: var(--color-text-secondary);
 }
 
-/* Copied from MainLayout.razor.css: scoped CSS from that file doesn't reach
-   this layout, so without this the error bar would always be visible. */
+/* Scoped CSS doesn't cross layouts, so each layout needs its own copy of
+   these rules, or the error bar would always be visible. */
 #blazor-error-ui {
     color-scheme: light only;
     background: lightyellow;

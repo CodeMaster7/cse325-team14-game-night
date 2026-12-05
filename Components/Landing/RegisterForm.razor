@@ -80,6 +80,9 @@
 </EditForm>
 
 @code {
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
     [Parameter]
     public EventCallback OnSwitchToLogin { get; set; }
 
@@ -109,12 +112,10 @@
 
         // TODO (backend): POST the new player to the API (for example /api/players
         // with Username and Email), hash the password on the server (never store
-        // it as plain text), then log the user in and go to the dashboard.
+        // it as plain text), and log the user in before navigating.
         await Task.Delay(800);
 
-        statusIsError = false;
-        statusMessage = $"Welcome, {model.Username}! Your profile will be saved once the backend is connected.";
-        isSubmitting = false;
+        Navigation.NavigateTo("dashboard");
     }
 
     private void HandleInvalidSubmit()

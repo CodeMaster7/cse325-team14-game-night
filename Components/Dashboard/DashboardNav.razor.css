@@ -1,0 +1,79 @@
+/*
+  Mobile first: the links sit in one row that scrolls sideways.
+  At 56em (about 900px) and wider they stack into a vertical sidebar.
+
+  ::deep is needed for .dashboard-nav__link because the <a> tag is rendered
+  by NavLink (a child component), and scoped styles only reach elements this
+  component writes itself. The icon and label are written here, so they don't
+  need it.
+*/
+
+.dashboard-nav__list {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    list-style: none;
+    /* Lets the row scroll sideways on narrow screens instead of wrapping. */
+    overflow-x: auto;
+    /* Each swipe stops neatly on a link instead of halfway through one.
+       scroll-padding keeps the snapped link off the screen edge. */
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 1rem;
+    /* A thin, theme-colored scrollbar still hints "there's more to the right". */
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
+}
+
+.dashboard-nav__item {
+    flex-shrink: 0;
+    scroll-snap-align: start;
+}
+
+.dashboard-nav ::deep .dashboard-nav__link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    /* 2.75rem (44px) keeps every link an easy touch target. */
+    min-height: 2.75rem;
+    padding: 0.5em 0.875em;
+    border-radius: var(--radius-small);
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.dashboard-nav ::deep .dashboard-nav__link:hover {
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+}
+
+/* Current page: crimson background like the design. White text on crimson
+   is 5.6:1 contrast, above the 4.5:1 WCAG AA minimum. */
+.dashboard-nav ::deep .dashboard-nav__link--active,
+.dashboard-nav ::deep .dashboard-nav__link--active:hover {
+    background-color: var(--color-crimson);
+    color: var(--color-text-primary);
+    font-weight: 600;
+}
+
+.dashboard-nav__icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+}
+
+@media (min-width: 56em) {
+    .dashboard-nav__list {
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 1.5rem 1rem;
+        overflow-x: visible;
+        scroll-snap-type: none;
+    }
+}
