@@ -1,6 +1,407 @@
 @page "/collection"
+@rendermode InteractiveServer
+
+@*
+    My Collection CRUD — keep it simple:
+      C = fill the form + Save
+      R = list games from Neon
+      U = Edit copies a game into the form, then Save updates it
+      D = Delete removes the row
+
+    InteractiveServer so button clicks update the page without a full reload.
+    Auth is already required by Program.cs FallbackPolicy.
+*@
+
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthStateProvider
 
 <PageTitle>Game Night | My Collection</PageTitle>
 
-<PagePlaceholder Title="My Collection"
-                 Description="Every board game you own in one place. Add, edit, and remove games from your shelf." />
+<section class="collection-page" aria-labelledby="collection-page-title">
+    <header class="collection-page__header">
+        <h1 id="collection-page-title" class="collection-page__title">My Collection</h1>
+        <p class="collection-page__intro">
+            Add, edit, or remove board games you own. Everything saves to your Neon database.
+        </p>
+    </header>
+
+    @if (isLoading)
+    {
+        <p class="collection-page__status" role="status">Loading your games…</p>
+    }
+    else if (!string.IsNullOrEmpty(pageError))
+    {
+        <p class="collection-page__status collection-page__status--error" role="alert">@pageError</p>
+    }
+    else
+    {
+        @* ---------- CREATE / UPDATE form ---------- *@
+        <EditForm Model="Form"
+                  OnValidSubmit="SaveGameAsync"
+                  OnInvalidSubmit="HandleInvalidSubmit"
+                  class="collection-page__form"
+                  novalidate>
+            <DataAnnotationsValidator />
+
+            <h2 class="collection-page__form-title">
+                @(editingGameId is null ? "Add a game" : "Edit game")
+            </h2>
+
+            <div class="form-field">
+                <label class="form-field__label" for="game-title">Title</label>
+                <InputText id="game-title"
+                           class="form-field__input"
+                           @bind-Value="Form.Title"
+                           placeholder="Catan" />
+                <ValidationMessage For="() => Form.Title" />
+            </div>
+
+            <div class="form-field">
+                <label class="form-field__label" for="game-genre">
+                    Genre <span class="form-field__optional">(optional)</span>
+                </label>
+                <InputText id="game-genre"
+                           class="form-field__input"
+                           @bind-Value="Form.Genre"
+                           placeholder="Strategy" />
+                <ValidationMessage For="() => Form.Genre" />
+            </div>
+
+            <div class="collection-page__player-fields">
+                <div class="form-field">
+                    <label class="form-field__label" for="game-min-players">Min players</label>
+                    <InputNumber id="game-min-players"
+                                 class="form-field__input"
+                                 @bind-Value="Form.MinPlayers" />
+                    <ValidationMessage For="() => Form.MinPlayers" />
+                </div>
+
+                <div class="form-field">
+                    <label class="form-field__label" for="game-max-players">Max players</label>
+                    <InputNumber id="game-max-players"
+                                 class="form-field__input"
+                                 @bind-Value="Form.MaxPlayers" />
+                    <ValidationMessage For="() => Form.MaxPlayers" />
+                </div>
+            </div>
+
+            <div class="collection-page__form-actions">
+                <button type="submit" class="button button--primary" disabled="@isSaving">
+                    @(editingGameId is null ? "Add game" : "Save changes")
+                </button>
+
+                @if (editingGameId is not null)
+                {
+                    <button type="button"
+                            class="button button--outline"
+                            @onclick="CancelEdit"
+                            disabled="@isSaving">
+                        Cancel
+                    </button>
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(formMessage))
+            {
+                <p class="collection-page__status @(formMessageIsError ? "collection-page__status--error" : "collection-page__status--success")"
+                   role="status">
+                    @formMessage
+                </p>
+            }
+        </EditForm>
+
+        @* ---------- READ list ---------- *@
+        <div class="collection-page__list-wrap">
+            <h2 class="collection-page__list-title">Your games (@games.Count)</h2>
+
+            @if (games.Count == 0)
+            {
+                <p class="collection-page__empty">
+                    No games yet. Add your first one with the form above.
+                </p>
+            }
+            else
+            {
+                <ul class="collection-page__list">
+                    @foreach (var game in games)
+                    {
+                        <li class="collection-page__item" @key="game.Id">
+                            <div class="collection-page__item-body">
+                                <h3 class="collection-page__item-title">@game.Title</h3>
+                                <p class="collection-page__item-meta">
+                                    @(string.IsNullOrWhiteSpace(game.Genre) ? "No genre" : game.Genre)
+                                    · @game.MinPlayers–@game.MaxPlayers players
+                                </p>
+                            </div>
+
+                            <div class="collection-page__item-actions">
+                                <button type="button"
+                                        class="button button--outline"
+                                        @onclick="() => BeginEdit(game)"
+                                        disabled="@isSaving">
+                                    Edit
+                                </button>
+
+                                @* Two-step delete: first click asks to confirm, second click deletes. *@
+                                @if (confirmDeleteId == game.Id)
+                                {
+                                    <button type="button"
+                                            class="button button--danger"
+                                            @onclick="() => DeleteGameAsync(game.Id)"
+                                            disabled="@isSaving">
+                                        Confirm delete
+                                    </button>
+                                    <button type="button"
+                                            class="button button--link"
+                                            @onclick="CancelDelete"
+                                            disabled="@isSaving">
+                                        Never mind
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button"
+                                            class="button button--outline"
+                                            @onclick="() => AskDelete(game.Id)"
+                                            disabled="@isSaving">
+                                        Delete
+                                    </button>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    // Form fields for add/edit (not the EF entity itself).
+    private OwnedGameFormModel Form { get; set; } = new();
+
+    // null = adding a new game; otherwise the OwnedGames.Id being edited.
+    private int? editingGameId;
+
+    // Which row is waiting for "Confirm delete".
+    private int? confirmDeleteId;
+
+    private PlayerProfile? profile;
+    private List<OwnedGame> games = [];
+    private bool isLoading = true;
+    private bool isSaving;
+    private string? pageError;
+    private string? formMessage;
+    private bool formMessageIsError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // 1) Who is logged in?
+            var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+            var user = await UserManager.GetUserAsync(auth.User);
+            if (user is null)
+            {
+                pageError = "You need to log in to manage your collection.";
+                return;
+            }
+
+            // 2) Find their PlayerProfile (created at registration).
+            profile = await Db.PlayerProfiles
+                .Include(p => p.OwnedGames)
+                .FirstOrDefaultAsync(p => p.ApplicationUserId == user.Id);
+
+            if (profile is null)
+            {
+                pageError = "No player profile found for this account. Try logging out and creating the account again.";
+                return;
+            }
+
+            // 3) READ — show games sorted by title.
+            await RefreshGamesListAsync();
+        }
+        catch (Exception)
+        {
+            pageError = "Could not load your collection. Check the database connection and try again.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    // Always re-query Neon so the UI list matches the DB (no duplicate tracking).
+    private async Task RefreshGamesListAsync()
+    {
+        games = await Db.OwnedGames
+            .Where(g => g.PlayerProfileId == profile!.Id)
+            .OrderBy(g => g.Title)
+            .ToListAsync();
+    }
+
+    private async Task SaveGameAsync()
+    {
+        formMessage = null;
+        formMessageIsError = false;
+
+        // Extra rule DataAnnotations doesn't cover by itself.
+        if (Form.MaxPlayers < Form.MinPlayers)
+        {
+            formMessage = "Max players must be the same as or higher than min players.";
+            formMessageIsError = true;
+            return;
+        }
+
+        if (profile is null)
+        {
+            formMessage = "No player profile loaded.";
+            formMessageIsError = true;
+            return;
+        }
+
+        isSaving = true;
+        try
+        {
+            if (editingGameId is null)
+            {
+                // CREATE — new row in OwnedGames linked to this player.
+                var game = new OwnedGame
+                {
+                    Title = Form.Title.Trim(),
+                    Genre = string.IsNullOrWhiteSpace(Form.Genre) ? null : Form.Genre.Trim(),
+                    MinPlayers = Form.MinPlayers,
+                    MaxPlayers = Form.MaxPlayers,
+                    PlayerProfileId = profile.Id,
+                };
+
+                // Only Add on the DbSet. EF already wires the game onto
+                // profile.OwnedGames (relationship fixup). Adding it a second
+                // time made two list items with the same Id → Blazor crashed
+                // with "same key value" on @key="game.Id".
+                Db.OwnedGames.Add(game);
+                await Db.SaveChangesAsync();
+                formMessage = $"Added \"{game.Title}\".";
+            }
+            else
+            {
+                // UPDATE — change the existing row.
+                var game = await Db.OwnedGames
+                    .FirstOrDefaultAsync(g => g.Id == editingGameId && g.PlayerProfileId == profile.Id);
+                if (game is null)
+                {
+                    formMessage = "That game was not found.";
+                    formMessageIsError = true;
+                    return;
+                }
+
+                game.Title = Form.Title.Trim();
+                game.Genre = string.IsNullOrWhiteSpace(Form.Genre) ? null : Form.Genre.Trim();
+                game.MinPlayers = Form.MinPlayers;
+                game.MaxPlayers = Form.MaxPlayers;
+
+                await Db.SaveChangesAsync();
+                formMessage = $"Updated \"{game.Title}\".";
+                editingGameId = null;
+            }
+
+            ResetForm();
+            await RefreshGamesListAsync();
+            confirmDeleteId = null;
+        }
+        catch (Exception)
+        {
+            formMessage = "Could not save. Please try again.";
+            formMessageIsError = true;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void BeginEdit(OwnedGame game)
+    {
+        // Copy values into the form (don't bind the tracked entity directly).
+        editingGameId = game.Id;
+        confirmDeleteId = null;
+        Form = new OwnedGameFormModel
+        {
+            Title = game.Title,
+            Genre = game.Genre,
+            MinPlayers = game.MinPlayers,
+            MaxPlayers = game.MaxPlayers,
+        };
+        formMessage = null;
+    }
+
+    private void CancelEdit()
+    {
+        editingGameId = null;
+        ResetForm();
+        formMessage = null;
+    }
+
+    private void AskDelete(int gameId)
+    {
+        confirmDeleteId = gameId;
+        formMessage = null;
+    }
+
+    private void CancelDelete() => confirmDeleteId = null;
+
+    private async Task DeleteGameAsync(int gameId)
+    {
+        if (profile is null)
+        {
+            return;
+        }
+
+        isSaving = true;
+        try
+        {
+            var game = await Db.OwnedGames
+                .FirstOrDefaultAsync(g => g.Id == gameId && g.PlayerProfileId == profile.Id);
+            if (game is null)
+            {
+                return;
+            }
+
+            var title = game.Title;
+
+            // DELETE — remove the row; then refresh the list from Neon.
+            Db.OwnedGames.Remove(game);
+            await Db.SaveChangesAsync();
+
+            if (editingGameId == gameId)
+            {
+                CancelEdit();
+            }
+
+            confirmDeleteId = null;
+            await RefreshGamesListAsync();
+            formMessage = $"Deleted \"{title}\".";
+            formMessageIsError = false;
+        }
+        catch (Exception)
+        {
+            formMessage = "Could not delete. Please try again.";
+            formMessageIsError = true;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void ResetForm() => Form = new OwnedGameFormModel();
+
+    private void HandleInvalidSubmit()
+    {
+        formMessage = "Please fix the highlighted fields and try again.";
+        formMessageIsError = true;
+    }
+}
