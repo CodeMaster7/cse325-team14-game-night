@@ -19,7 +19,8 @@
           class="auth-form"
           novalidate>
     <DataAnnotationsValidator />
-    <AntiforgeryToken />
+    @* Do NOT add <AntiforgeryToken /> here — EditForm already injects one.
+       Two tokens in the same form = antiforgery 400 on submit. *@
 
     <div class="form-field">
         <label class="form-field__label" for="register-username">Username</label>

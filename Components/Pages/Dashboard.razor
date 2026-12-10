@@ -1,8 +1,35 @@
 @page "/dashboard"
 
-@* No @layout line needed: Routes.razor makes DashboardLayout the default. *@
+@*
+    Dashboard home for signed-in users.
+    We read the username from the auth cookie's claims (Identity puts UserName
+    in Identity.Name) so the greeting can say "Welcome back, Sam".
+    No @layout line needed: Routes.razor makes DashboardLayout the default.
+*@
 
 <PageTitle>Game Night | Dashboard</PageTitle>
 
-<PagePlaceholder Title="Welcome back"
+@* Title is built in OnInitializedAsync once we know who is logged in. *@
+<PagePlaceholder Title="@welcomeTitle"
                  Description="Your dashboard will show your collection, upcoming game nights, and recent scores at a glance." />
+
+@code {
+    // CascadingAuthenticationState (in Routes.razor) provides this for every page.
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    // Shown in the h1. Falls back to plain "Welcome back" if the name is missing.
+    private string welcomeTitle = "Welcome back";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthState;
+        // Identity.Name is the UserName you typed at create-account (e.g. "Sam").
+        var username = auth.User.Identity?.Name;
+
+        if (!string.IsNullOrWhiteSpace(username))
+        {
+            welcomeTitle = $"Welcome back, {username}";
+        }
+    }
+}
