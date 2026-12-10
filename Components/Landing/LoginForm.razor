@@ -18,8 +18,10 @@
           class="auth-form"
           novalidate>
     <DataAnnotationsValidator />
-    @* Antiforgery token is required for cookie-auth form posts. *@
-    <AntiforgeryToken />
+    @* Do NOT add <AntiforgeryToken /> here.
+       EditForm with method="post" already injects one. A second copy makes the
+       browser POST two __RequestVerificationToken fields, and ASP.NET rejects
+       the request with "A valid antiforgery token was not provided". *@
 
     <div class="form-field">
         <label class="form-field__label" for="login-email">Email</label>
