@@ -102,7 +102,10 @@ app.UseAuthorization();
 
 app.UseAntiforgery();
 
-app.MapStaticAssets();
+// IMPORTANT: FallbackPolicy requires login for every endpoint. CSS/JS/images are
+// endpoints too (MapStaticAssets), so without AllowAnonymous the landing page
+// loads with no styles — the browser gets redirected to "/" instead of the CSS.
+app.MapStaticAssets().AllowAnonymous();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
