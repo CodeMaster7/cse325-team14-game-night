@@ -1,0 +1,122 @@
+/* Collection page layout (BEM). Shared buttons/fields stay in theme.css. */
+
+.collection-page {
+    max-width: 56rem;
+}
+
+.collection-page__title {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.75rem, 1.25rem + 2vw, 2.5rem);
+    font-weight: 700;
+}
+
+.collection-page__intro {
+    margin: 0 0 1.75rem;
+    max-width: 65ch;
+    color: var(--color-text-secondary);
+    font-size: 1.0625rem;
+}
+
+.collection-page__form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+    padding: 1.25rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-large);
+}
+
+.collection-page__form-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.collection-page__player-fields {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+    .collection-page__player-fields {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.collection-page__form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.collection-page__list-title {
+    margin: 0 0 1rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.collection-page__empty {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.collection-page__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.collection-page__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+}
+
+@media (min-width: 40rem) {
+    .collection-page__item {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+.collection-page__item-title {
+    margin: 0 0 0.25rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.collection-page__item-meta {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+}
+
+.collection-page__item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.collection-page__status {
+    margin: 0.5rem 0 0;
+}
+
+.collection-page__status--error {
+    color: var(--color-error);
+}
+
+.collection-page__status--success {
+    color: var(--color-success);
+}

@@ -129,6 +129,18 @@ a:hover {
     color: var(--color-navy);
 }
 
+/* Used for destructive actions like "Confirm delete" on My Collection. */
+.button--danger {
+    background-color: var(--color-crimson-dark);
+    border-color: var(--color-crimson);
+    color: var(--color-text-primary);
+}
+
+.button--danger:hover {
+    background-color: var(--color-crimson);
+    color: var(--color-text-primary);
+}
+
 .button--full-width {
     width: 100%;
 }
