@@ -75,6 +75,13 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
 });
 
+// SameAsRequest: antiforgery cookie works on http://localhost (not HTTPS-only).
+// Without this, create-account POSTs often fail with "valid antiforgery token was not provided".
+builder.Services.AddAntiforgery(options =>
+{
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
+
 var app = builder.Build();
 
 // Apply pending migrations on startup so Neon tables stay in sync.
