@@ -22,12 +22,13 @@
     </p>
 
     <div class="landing-hero__actions">
-        <button type="button" class="button button--primary" @onclick="OnCreateAccount">
+        @* Links (not buttons) so the landing page can stay on static SSR for Identity cookies. *@
+        <a class="button button--primary" href="/?tab=register#auth-panel">
             Create free account
-        </button>
-        <button type="button" class="button button--outline" @onclick="OnLogIn">
+        </a>
+        <a class="button button--outline" href="/?tab=login#auth-panel">
             Log in
-        </button>
+        </a>
     </div>
 
     @* A real list (<ul>) so screen readers say "list, 3 items". *@
@@ -62,14 +63,6 @@
 </section>
 
 @code {
-    // EventCallback is how a child tells its parent "something happened".
-    // It's the Blazor version of passing an onClick function as a prop in React.
-    [Parameter]
-    public EventCallback OnCreateAccount { get; set; }
-
-    [Parameter]
-    public EventCallback OnLogIn { get; set; }
-
     // A record is a short way to write a small class that just holds data.
     // Keeping the feature content in data (instead of three copied <li> blocks)
     // means adding a fourth feature is one line.

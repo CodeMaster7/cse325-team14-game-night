@@ -133,6 +133,19 @@ a:hover {
     width: 100%;
 }
 
+/* Hero CTAs are <a class="button"> — keep them looking like buttons, not gold links. */
+a.button {
+    text-decoration: none;
+}
+
+a.button--primary {
+    color: var(--color-text-primary);
+}
+
+a.button--outline {
+    color: var(--color-gold);
+}
+
 .button:disabled {
     opacity: 0.6;
     cursor: not-allowed;

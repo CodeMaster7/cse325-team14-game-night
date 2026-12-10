@@ -1,6 +1,9 @@
 ﻿@page "/not-found"
+@attribute [AllowAnonymous]
+@layout LandingLayout
+@using Microsoft.AspNetCore.Authorization
 
-@* Uses the default DashboardLayout, so the sidebar gives lost users a way back. *@
+@* AllowAnonymous + landing layout so lost visitors aren't stuck behind login. *@
 
 <PageTitle>Game Night | Page not found</PageTitle>
 

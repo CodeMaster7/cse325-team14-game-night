@@ -1,27 +1,36 @@
 @*
-    RegisterForm: the "Create Account" form. Same pattern as LoginForm, with
-    more fields and stricter rules (see Models/RegisterFormModel.cs).
+    RegisterForm: creates an Identity user (hashed password) and a matching
+    PlayerProfile row, then signs the user in.
 *@
+@using BoardGamePlatform.Data
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+@inject AppDbContext Db
+@inject IdentityRedirectManager RedirectManager
+@inject ILogger<RegisterForm> Logger
 
-<EditForm Model="model"
-          OnValidSubmit="HandleValidSubmitAsync"
+<EditForm Model="Input"
+          method="post"
+          OnValidSubmit="RegisterUserAsync"
           OnInvalidSubmit="HandleInvalidSubmit"
+          FormName="register"
           class="auth-form"
           novalidate>
     <DataAnnotationsValidator />
+    <AntiforgeryToken />
 
     <div class="form-field">
         <label class="form-field__label" for="register-username">Username</label>
         <p id="register-username-hint" class="form-field__hint">3 to 20 letters, numbers, or underscores.</p>
-        @* aria-describedby links the hint to the input so screen readers read
-           the rule when the field gets focus, not just the label. *@
         <InputText id="register-username"
                    class="form-field__input"
-                   @bind-Value="model.Username"
+                   @bind-Value="Input.Username"
                    autocomplete="username"
                    aria-describedby="register-username-hint"
                    placeholder="BoardGameAlex" />
-        <ValidationMessage For="() => model.Username" />
+        <ValidationMessage For="() => Input.Username" />
     </div>
 
     <div class="form-field">
@@ -29,31 +38,39 @@
         <InputText id="register-email"
                    type="email"
                    class="form-field__input"
-                   @bind-Value="model.Email"
+                   @bind-Value="Input.Email"
                    autocomplete="email"
                    placeholder="you@example.com" />
-        <ValidationMessage For="() => model.Email" />
+        <ValidationMessage For="() => Input.Email" />
     </div>
 
-    @* "new-password" tells password managers to suggest a strong password. *@
-    <PasswordInput Id="register-password"
-                   Label="Password"
-                   Hint="At least 8 characters, with a letter and a number."
-                   AutoComplete="new-password"
-                   @bind-Value="model.Password" />
+    <div class="form-field">
+        <label class="form-field__label" for="register-password">Password</label>
+        <p id="register-password-hint" class="form-field__hint">At least 8 characters, with a letter and a number.</p>
+        <InputText id="register-password"
+                   type="password"
+                   class="form-field__input"
+                   @bind-Value="Input.Password"
+                   autocomplete="new-password"
+                   aria-describedby="register-password-hint" />
+        <ValidationMessage For="() => Input.Password" />
+    </div>
 
-    <PasswordInput Id="register-confirm-password"
-                   Label="Confirm password"
-                   AutoComplete="new-password"
-                   @bind-Value="model.ConfirmPassword" />
+    <div class="form-field">
+        <label class="form-field__label" for="register-confirm-password">Confirm password</label>
+        <InputText id="register-confirm-password"
+                   type="password"
+                   class="form-field__input"
+                   @bind-Value="Input.ConfirmPassword"
+                   autocomplete="new-password" />
+        <ValidationMessage For="() => Input.ConfirmPassword" />
+    </div>
 
     <div class="form-field">
         <label class="form-field__label" for="register-genre">
             Favorite type of game <span class="form-field__optional">(optional)</span>
         </label>
-        @* InputSelect is the EditForm version of <select>. The empty first
-           option means "no answer", which becomes null on the model. *@
-        <InputSelect id="register-genre" class="form-field__input" @bind-Value="model.FavoriteGenre">
+        <InputSelect id="register-genre" class="form-field__input" @bind-Value="Input.FavoriteGenre">
             <option value="">Choose one...</option>
             @foreach (var genre in genres)
             {
@@ -62,35 +79,34 @@
         </InputSelect>
     </div>
 
-    <button type="submit" class="button button--primary button--full-width" disabled="@isSubmitting">
-        @(isSubmitting ? "Creating account..." : "Create Account")
+    <button type="submit" class="button button--primary button--full-width">
+        Create Account
     </button>
 
     <div class="auth-form__status" role="status">
-        @if (statusMessage is not null)
+        @if (!string.IsNullOrEmpty(statusMessage))
         {
-            <p class="form-status @(statusIsError ? "form-status--error" : null)">@statusMessage</p>
+            <p class="form-status form-status--error">@statusMessage</p>
         }
     </div>
 
     <p class="auth-form__switch">
         Already have an account?
-        <button type="button" class="button button--link" @onclick="OnSwitchToLogin">Log in</button>
+        <a class="button button--link" href="/?tab=login#auth-panel">Log in</a>
     </p>
 </EditForm>
 
 @code {
-    [Inject]
-    private NavigationManager Navigation { get; set; } = default!;
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
 
-    [Parameter]
-    public EventCallback OnSwitchToLogin { get; set; }
+    [SupplyParameterFromForm(FormName = "register")]
+    private RegisterFormModel Input { get; set; } = default!;
 
-    private readonly RegisterFormModel model = new();
+    private string? statusMessage;
 
-    // static readonly: one shared, never-changing list for every copy of this
-    // component, instead of making a new list each time it renders.
-    // The names match the Genre values used for board games.
+    protected override void OnInitialized() => Input ??= new();
+
     private static readonly string[] genres =
     [
         "Strategy",
@@ -101,26 +117,51 @@
         "Card Game",
     ];
 
-    private bool isSubmitting;
-    private string? statusMessage;
-    private bool statusIsError;
-
-    private async Task HandleValidSubmitAsync()
+    private async Task RegisterUserAsync()
     {
-        isSubmitting = true;
-        statusMessage = null;
+        // Identity stores UserName + Email + PasswordHash (never plain text).
+        var user = new ApplicationUser
+        {
+            UserName = Input.Username,
+            Email = Input.Email,
+            EmailConfirmed = true,
+        };
 
-        // TODO (backend): POST the new player to the API (for example /api/players
-        // with Username and Email), hash the password on the server (never store
-        // it as plain text), and log the user in before navigating.
-        await Task.Delay(800);
+        var createResult = await UserManager.CreateAsync(user, Input.Password);
+        if (!createResult.Succeeded)
+        {
+            statusMessage = string.Join(" ", createResult.Errors.Select(error => error.Description));
+            return;
+        }
 
-        Navigation.NavigateTo("dashboard");
+        // App-specific profile row (collection, genre) linked to the Identity user.
+        Db.PlayerProfiles.Add(new PlayerProfile
+        {
+            Username = Input.Username,
+            Email = Input.Email,
+            FavoriteGenre = string.IsNullOrWhiteSpace(Input.FavoriteGenre) ? null : Input.FavoriteGenre,
+            ApplicationUserId = user.Id,
+        });
+
+        try
+        {
+            await Db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            // Roll back the Identity user if the profile insert fails (unique email/username).
+            Logger.LogError(ex, "Failed to create PlayerProfile for {UserId}", user.Id);
+            await UserManager.DeleteAsync(user);
+            statusMessage = "That username or email is already taken.";
+            return;
+        }
+
+        await SignInManager.SignInAsync(user, isPersistent: false);
+        RedirectManager.RedirectTo("dashboard");
     }
 
     private void HandleInvalidSubmit()
     {
-        statusIsError = true;
         statusMessage = "Please fix the highlighted fields and try again.";
     }
 }

@@ -1,5 +1,9 @@
 using BoardGamePlatform.Components;
+using BoardGamePlatform.Components.Account;
 using BoardGamePlatform.Data;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,9 +12,29 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+// Lets Blazor components read "who is logged in?" through cascading auth state.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddScoped<IdentityUserAccessor>();
+builder.Services.AddScoped<IdentityRedirectManager>();
+builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
+
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultScheme = IdentityConstants.ApplicationScheme;
+        options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
+    })
+    .AddIdentityCookies();
+
+// Every page requires login unless it has [AllowAnonymous] (landing, error, not-found).
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+
 // Register EF Core + Neon (PostgreSQL).
-// Connection string comes from User Secrets in Development, or from an
-// environment variable / host settings in production — never from Git.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -22,25 +46,59 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
+builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+
+// ASP.NET Identity: creates users, hashes passwords, issues the login cookie.
+builder.Services.AddIdentityCore<ApplicationUser>(options =>
+    {
+        // Class project: no email-confirm step required to sign in.
+        options.SignIn.RequireConfirmedAccount = false;
+        options.User.RequireUniqueEmail = true;
+
+        // Match the rules on RegisterFormModel (8+ chars, letter + digit).
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
+
+// Send logged-out users to our landing page (not /Account/Login from the template).
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/";
+    options.SlidingExpiration = true;
+});
+
 var app = builder.Build();
 
 // Apply pending migrations on startup so Neon tables stay in sync.
-// For a class project this is simple; larger apps often migrate in CI instead.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
 }
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+else
+{
+    app.UseMigrationsEndPoint();
+}
+
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.UseAntiforgery();
 
@@ -48,8 +106,14 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-// Tiny health check so the team can verify Neon without opening the SQL console.
-// Example: GET /api/db-health  →  { "ok": true, "players": 0, "games": 0, "events": 0 }
+// Log out clears the Identity cookie, then sends the user to the landing page.
+// AllowAnonymous: the browser must be able to POST here even if the cookie expired.
+app.MapPost("/Account/Logout", async (SignInManager<ApplicationUser> signInManager) =>
+{
+    await signInManager.SignOutAsync();
+    return TypedResults.LocalRedirect("~/");
+}).AllowAnonymous();
+
 app.MapGet("/api/db-health", async (AppDbContext db) =>
 {
     var canConnect = await db.Database.CanConnectAsync();
@@ -64,7 +128,8 @@ app.MapGet("/api/db-health", async (AppDbContext db) =>
         players = await db.PlayerProfiles.CountAsync(),
         games = await db.OwnedGames.CountAsync(),
         events = await db.GameEvents.CountAsync(),
+        users = await db.Users.CountAsync(),
     });
-});
+}).AllowAnonymous();
 
 app.Run();
