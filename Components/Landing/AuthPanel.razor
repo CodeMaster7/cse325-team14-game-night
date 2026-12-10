@@ -1,12 +1,8 @@
 @*
-    AuthPanel: the card with two tabs, "Log In" and "Create Account".
-    Its only job is choosing which form to show. The forms handle their own fields.
-
-    It follows the WAI-ARIA "Tabs" pattern so screen readers announce it as tabs:
-      role="tablist" wraps the tab buttons
-      role="tab" + aria-selected marks which tab is active
-      role="tabpanel" + aria-labelledby connects each panel to its tab
-    Keyboard: Tab moves into the active tab, Left/Right arrows switch tabs.
+    AuthPanel: Log In / Create Account card.
+    Only ONE form is rendered at a time. If both forms are in the HTML
+    (even with hidden=), browsers can send the wrong antiforgery token and
+    create-account fails with "A valid antiforgery token was not provided".
 *@
 
 <section id="auth-panel" class="auth-panel" aria-labelledby="auth-panel-heading">
@@ -19,105 +15,48 @@
             : "Create a free profile to start tracking your games.")
     </p>
 
-    <div class="auth-panel__tabs" role="tablist" aria-label="Account options" @onkeydown="HandleTabKeyDownAsync">
-        @* "Roving tabindex": only the active tab is in the Tab order (tabindex 0).
-           The other is -1, so Tab jumps straight to the form and arrows switch tabs.
-           aria-selected is written as a string because Blazor would drop the
-           attribute entirely for a false bool, and ARIA needs an explicit "false". *@
-        <button @ref="loginTab"
-                id="auth-tab-login"
-                type="button"
-                role="tab"
-                class="auth-panel__tab @(IsLogin ? "auth-panel__tab--active" : null)"
-                aria-selected="@(IsLogin ? "true" : "false")"
-                aria-controls="auth-tabpanel-login"
-                tabindex="@(IsLogin ? 0 : -1)"
-                @onclick="() => SelectModeAsync(AuthMode.Login)">
+    <div class="auth-panel__tabs" role="tablist" aria-label="Account options">
+        <a id="auth-tab-login"
+           href="/?tab=login#auth-panel"
+           role="tab"
+           class="auth-panel__tab @(IsLogin ? "auth-panel__tab--active" : null)"
+           aria-selected="@(IsLogin ? "true" : "false")"
+           aria-controls="auth-tabpanel-login">
             Log In
-        </button>
-        <button @ref="registerTab"
-                id="auth-tab-register"
-                type="button"
-                role="tab"
-                class="auth-panel__tab @(IsLogin ? null : "auth-panel__tab--active")"
-                aria-selected="@(IsLogin ? "false" : "true")"
-                aria-controls="auth-tabpanel-register"
-                tabindex="@(IsLogin ? -1 : 0)"
-                @onclick="() => SelectModeAsync(AuthMode.Register)">
+        </a>
+        <a id="auth-tab-register"
+           href="/?tab=register#auth-panel"
+           role="tab"
+           class="auth-panel__tab @(IsLogin ? null : "auth-panel__tab--active")"
+           aria-selected="@(IsLogin ? "false" : "true")"
+           aria-controls="auth-tabpanel-register">
             Create Account
-        </button>
+        </a>
     </div>
 
-    @* Both panels stay on the page and the inactive one gets the HTML "hidden"
-       attribute. If we used @if instead, switching tabs would throw away
-       anything the user had already typed. *@
-    <div id="auth-tabpanel-login"
-         class="auth-panel__tabpanel"
-         role="tabpanel"
-         aria-labelledby="auth-tab-login"
-         hidden="@(!IsLogin)">
-        <LoginForm OnSwitchToRegister="() => SelectModeAsync(AuthMode.Register, moveFocus: true)" />
-    </div>
-
-    <div id="auth-tabpanel-register"
-         class="auth-panel__tabpanel"
-         role="tabpanel"
-         aria-labelledby="auth-tab-register"
-         hidden="@IsLogin">
-        <RegisterForm OnSwitchToLogin="() => SelectModeAsync(AuthMode.Login, moveFocus: true)" />
-    </div>
+    @if (IsLogin)
+    {
+        <div id="auth-tabpanel-login"
+             class="auth-panel__tabpanel"
+             role="tabpanel"
+             aria-labelledby="auth-tab-login">
+            <LoginForm />
+        </div>
+    }
+    else
+    {
+        <div id="auth-tabpanel-register"
+             class="auth-panel__tabpanel"
+             role="tabpanel"
+             aria-labelledby="auth-tab-register">
+            <RegisterForm />
+        </div>
+    }
 </section>
 
 @code {
-    // Mode + ModeChanged is the naming Blazor expects for two-way binding,
-    // so the parent can write  <AuthPanel @bind-Mode="authMode" />.
-    // The parent owns the value, so its own buttons (in the hero) can switch tabs too.
     [Parameter]
     public AuthMode Mode { get; set; } = AuthMode.Login;
 
-    [Parameter]
-    public EventCallback<AuthMode> ModeChanged { get; set; }
-
-    // ElementReference is a handle to a real DOM element, used to move focus with C#.
-    private ElementReference loginTab;
-    private ElementReference registerTab;
-
     private bool IsLogin => Mode == AuthMode.Login;
-
-    /// <summary>
-    /// Moves keyboard focus to a tab. Public so the page can call it when a hero
-    /// button is clicked. On phones the browser also scrolls the card into view.
-    /// </summary>
-    public async Task FocusTabAsync(AuthMode mode)
-    {
-        var tab = mode == AuthMode.Login ? loginTab : registerTab;
-        await tab.FocusAsync();
-    }
-
-    private async Task SelectModeAsync(AuthMode mode, bool moveFocus = false)
-    {
-        if (Mode != mode)
-        {
-            Mode = mode;
-            // Tell the parent about the change so its copy of the value stays in sync.
-            await ModeChanged.InvokeAsync(mode);
-        }
-
-        // Focus moves only when the switch came from a link inside a form.
-        // Otherwise the clicked button would vanish and keyboard users would be lost.
-        if (moveFocus)
-        {
-            await FocusTabAsync(mode);
-        }
-    }
-
-    private async Task HandleTabKeyDownAsync(KeyboardEventArgs e)
-    {
-        // With only two tabs, Left and Right both mean "go to the other one".
-        if (e.Key is "ArrowLeft" or "ArrowRight")
-        {
-            var otherMode = IsLogin ? AuthMode.Register : AuthMode.Login;
-            await SelectModeAsync(otherMode, moveFocus: true);
-        }
-    }
 }

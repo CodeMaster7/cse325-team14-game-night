@@ -1,105 +1,121 @@
 @*
-    LoginForm: the "Log In" form. It only collects and validates input; the
-    tab switching lives in AuthPanel. Nothing is sent to a server yet.
+    LoginForm: static SSR form that signs in with ASP.NET Identity.
+    Cookie login must happen on a real HTTP POST (not Interactive Server),
+    so this form uses method="post" + FormName and NO @rendermode.
 *@
+@using System.ComponentModel.DataAnnotations
+@using BoardGamePlatform.Data
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject IdentityRedirectManager RedirectManager
 
-@* EditForm is Blazor's form component. It tracks which fields changed, runs
-   validation, and calls OnValidSubmit only when every rule passes.
-   novalidate turns off the browser's own popup bubbles so users only see
-   our styled messages. *@
-<EditForm Model="model"
-          OnValidSubmit="HandleValidSubmitAsync"
+<EditForm Model="Input"
+          method="post"
+          OnValidSubmit="LoginUserAsync"
           OnInvalidSubmit="HandleInvalidSubmit"
+          FormName="login"
           class="auth-form"
           novalidate>
-    @* Reads the [Required], [EmailAddress], etc. attributes on LoginFormModel. *@
     <DataAnnotationsValidator />
+    @* Antiforgery token is required for cookie-auth form posts. *@
+    <AntiforgeryToken />
 
     <div class="form-field">
         <label class="form-field__label" for="login-email">Email</label>
-        @* autocomplete="email" lets browsers and password managers fill this in. *@
         <InputText id="login-email"
                    type="email"
                    class="form-field__input"
-                   @bind-Value="model.Email"
+                   @bind-Value="Input.Email"
                    autocomplete="email"
                    placeholder="you@example.com" />
-        @* The lambda () => model.Email tells ValidationMessage which property
-           to show errors for. *@
-        <ValidationMessage For="() => model.Email" />
+        <ValidationMessage For="() => Input.Email" />
     </div>
 
-    <PasswordInput Id="login-password"
-                   Label="Password"
-                   AutoComplete="current-password"
-                   @bind-Value="model.Password" />
+    <div class="form-field">
+        <label class="form-field__label" for="login-password">Password</label>
+        <InputText id="login-password"
+                   type="password"
+                   class="form-field__input"
+                   @bind-Value="Input.Password"
+                   autocomplete="current-password" />
+        <ValidationMessage For="() => Input.Password" />
+    </div>
 
     <div class="form-field form-field--inline">
-        <InputCheckbox id="login-remember" class="form-field__checkbox" @bind-Value="model.RememberMe" />
+        <InputCheckbox id="login-remember" class="form-field__checkbox" @bind-Value="Input.RememberMe" />
         <label class="form-field__label" for="login-remember">Remember me</label>
     </div>
 
-    @* disabled while "submitting" so a double-click can't send the form twice. *@
-    <button type="submit" class="button button--primary button--full-width" disabled="@isSubmitting">
-        @(isSubmitting ? "Logging in..." : "Log In")
+    <button type="submit" class="button button--primary button--full-width">
+        Log In
     </button>
 
-    @* role="status" makes this a live region: screen readers read out new
-       text that appears inside it. It's always rendered (even when empty)
-       because some screen readers ignore live regions that show up late. *@
     <div class="auth-form__status" role="status">
-        @if (statusMessage is not null)
+        @if (!string.IsNullOrEmpty(statusMessage))
         {
-            <p class="form-status @(statusIsError ? "form-status--error" : null)">@statusMessage</p>
+            <p class="form-status form-status--error">@statusMessage</p>
         }
     </div>
 
     <p class="auth-form__switch">
         New to Game Night?
-        <button type="button" class="button button--link" @onclick="OnSwitchToRegister">Create an account</button>
+        <a class="button button--link" href="/?tab=register#auth-panel">Create an account</a>
     </p>
 </EditForm>
 
 @code {
-    // [Inject] asks Blazor for a built-in service. NavigationManager can read
-    // the current URL and move the user to another page.
-    [Inject]
-    private NavigationManager Navigation { get; set; } = default!;
+    // Cascading HttpContext is available during static SSR form posts.
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
 
-    /// <summary>
-    /// Raised when the user clicks "Create an account". The parent (AuthPanel)
-    /// decides what that means. This form doesn't need to know about tabs.
-    /// </summary>
-    [Parameter]
-    public EventCallback OnSwitchToRegister { get; set; }
+    // Where to go after a successful login (defaults to dashboard).
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
 
-    // The object the form reads from and writes to. @bind-Value keeps the inputs
-    // and these properties in sync.
-    private readonly LoginFormModel model = new();
+    // Blazor binds posted form fields into this object when FormName matches.
+    // Initialized in OnInitialized so a missing POST body can't overwrite it with null (BL0008).
+    [SupplyParameterFromForm(FormName = "login")]
+    private LoginFormModel Input { get; set; } = default!;
 
-    private bool isSubmitting;
     private string? statusMessage;
-    private bool statusIsError;
 
-    private async Task HandleValidSubmitAsync()
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task LoginUserAsync()
     {
-        isSubmitting = true;
-        statusMessage = null;
+        // Users sign in with email; Identity's UserName is the display username.
+        var user = await UserManager.FindByEmailAsync(Input.Email);
+        if (user is null)
+        {
+            statusMessage = "Invalid email or password.";
+            return;
+        }
 
-        // TODO (backend): replace this fake delay with a call to the login API,
-        // and only navigate when the email and password are correct.
-        // The delay lets us see the "Logging in..." state while there is no server.
-        await Task.Delay(800);
+        var result = await SignInManager.PasswordSignInAsync(
+            user.UserName!,
+            Input.Password,
+            Input.RememberMe,
+            lockoutOnFailure: true);
 
-        // NavigateTo changes the page from C#, like clicking a link.
-        Navigation.NavigateTo("dashboard");
+        if (result.Succeeded)
+        {
+            // Only allow relative return URLs on this site (blocks open redirects).
+            var target = string.IsNullOrWhiteSpace(ReturnUrl) ? "dashboard" : ReturnUrl;
+            RedirectManager.RedirectTo(target);
+        }
+
+        if (result.IsLockedOut)
+        {
+            statusMessage = "This account is locked. Try again later.";
+            return;
+        }
+
+        statusMessage = "Invalid email or password.";
     }
 
-    // Runs when the user submits with errors. The messages under each field
-    // already explain the problem; this one line gets read by screen readers.
     private void HandleInvalidSubmit()
     {
-        statusIsError = true;
         statusMessage = "Please fix the highlighted fields and try again.";
     }
 }

@@ -1,0 +1,14 @@
+@inject NavigationManager Navigation
+
+@*
+    Used when someone hits a protected page while logged out.
+    forceLoad: true does a full browser navigation so the login cookie
+    (or lack of one) is read on a fresh HTTP request.
+*@
+
+@code {
+    protected override void OnInitialized()
+    {
+        Navigation.NavigateTo($"/?tab=login&returnUrl={Uri.EscapeDataString(Navigation.Uri)}", forceLoad: true);
+    }
+}

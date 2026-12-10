@@ -29,10 +29,14 @@
 }
 
 .auth-panel__tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     min-height: 2.75rem;
     padding: 0.625em 0.5em;
     background: none;
     border: 0;
+    text-decoration: none;
     /* Transparent bottom border keeps both tabs the same height, so nothing
        shifts when one becomes active. */
     border-bottom: 3px solid transparent;

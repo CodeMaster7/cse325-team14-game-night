@@ -1,50 +1,42 @@
 @inherits LayoutComponentBase
+@attribute [Authorize]
 @inject NavigationManager Navigation
+@using Microsoft.AspNetCore.Authorization
 
 @*
-    DashboardLayout: the frame around every page a signed-in user sees
-    (top bar + sidebar navigation + page content).
-    Routes.razor makes it the DEFAULT layout, so new pages get it
-    automatically. Public pages opt out with  @layout LandingLayout.
-
-    CSS grid places the three parts (see DashboardLayout.razor.css):
-      phones:  header / nav row / content  stacked
-      desktop: header across the top, sidebar on the left, content on the right
+    DashboardLayout: frame for signed-in pages.
+    [Authorize] on the layout means every page that uses it requires a login.
 *@
 
 <div class="dashboard-layout">
-    @* Skip link: lets keyboard users jump past the header and all six nav
-       links. The href includes the current page's address because of
-       <base href="/">: a bare "#main-content" would be read as
-       "/#main-content" and send the user back to the landing page. *@
     <a class="dashboard-layout__skip-link" href="@MainContentHref">Skip to main content</a>
 
     <header class="dashboard-layout__header">
         <BrandLogo Href="dashboard" />
 
-        @* Front end only for now: "Log out" just returns to the landing page.
-           Once real login exists, this becomes a form that clears the login cookie. *@
-        <a class="dashboard-layout__logout" href="/">
-            <svg class="dashboard-layout__logout-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
-                 fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round">
-                <path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4 M10 17l5-5-5-5 M15 12H3" />
-            </svg>
-            Log out
-        </a>
+        @* POST clears the Identity cookie. A plain link to "/" would leave the cookie in place. *@
+        <form method="post" action="Account/Logout" class="dashboard-layout__logout-form">
+            <AntiforgeryToken />
+            <button type="submit" class="dashboard-layout__logout">
+                <svg class="dashboard-layout__logout-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+                     fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4 M10 17l5-5-5-5 M15 12H3" />
+                </svg>
+                Log out
+            </button>
+        </form>
     </header>
 
     <aside class="dashboard-layout__sidebar">
         <DashboardNav />
     </aside>
 
-    @* tabindex="-1" lets the skip link move focus here. *@
     <main id="main-content" class="dashboard-layout__main" tabindex="-1">
         @Body
     </main>
 </div>
 
-@* Blazor shows this bar when something crashes. Every layout needs it. *@
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
@@ -52,8 +44,6 @@
 </div>
 
 @code {
-    // The current URL without any existing #fragment, plus "#main-content".
-    // This layout re-renders on every page change, so it's always the current page.
     private string MainContentHref =>
         $"{Navigation.Uri.Split('#')[0]}#main-content";
 }
