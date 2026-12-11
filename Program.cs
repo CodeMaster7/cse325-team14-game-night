@@ -3,10 +3,20 @@ using BoardGamePlatform.Components.Account;
 using BoardGamePlatform.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Railway (and other proxies) send X-Forwarded-Proto=https. Without this, the
+// app thinks requests are HTTP, cookies/antiforgery break, and Blazor POSTs 400.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -134,6 +144,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LogoutPath = "/Account/Logout";
     options.AccessDeniedPath = "/";
     options.SlidingExpiration = true;
+    // SameAsRequest: works on localhost HTTP and Railway HTTPS.
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
 });
 
 // SameAsRequest: antiforgery cookie works on http://localhost (not HTTPS-only).
@@ -144,6 +156,9 @@ builder.Services.AddAntiforgery(options =>
 });
 
 var app = builder.Build();
+
+// Must run before HTTPS redirection / auth so scheme is correct behind Railway.
+app.UseForwardedHeaders();
 
 // Apply pending migrations on startup so Neon tables stay in sync.
 using (var scope = app.Services.CreateScope())

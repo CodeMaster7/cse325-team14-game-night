@@ -109,6 +109,11 @@
     align-items: center;
 }
 
+.collection-page__delete-form {
+    display: inline;
+    margin: 0;
+}
+
 .collection-page__status {
     margin: 0.5rem 0 0;
 }
