@@ -43,13 +43,11 @@ builder.Services.AddAuthentication(options =>
     })
     .AddIdentityCookies();
 
-// Every page requires login unless it has [AllowAnonymous] (landing, error, not-found).
-builder.Services.AddAuthorization(options =>
-{
-    options.FallbackPolicy = new AuthorizationPolicyBuilder()
-        .RequireAuthenticatedUser()
-        .Build();
-});
+// Do NOT use FallbackPolicy RequireAuthenticatedUser here.
+// That policy also blocked `/_framework/blazor.web.js` (302 → login), so Game Nights
+// Interactive Server and the browser console broke on Railway.
+// Protect signed-in pages with [Authorize] on each dashboard page instead.
+builder.Services.AddAuthorization();
 
 // Register EF Core + Neon (PostgreSQL).
 // Local: user-secrets "ConnectionStrings:DefaultConnection"
