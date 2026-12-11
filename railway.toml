@@ -1,0 +1,4 @@
+# Railway start command: run from the publish folder so wwwroot + Blazor
+# framework files resolve next to the DLL (fixes /_framework/blazor.web.js 404).
+[deploy]
+startCommand = "bash -c 'cd out && ASPNETCORE_URLS=http://0.0.0.0:${PORT:-8080} ./BoardGamePlatform'"

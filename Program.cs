@@ -7,7 +7,14 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
+// Content root = folder that contains the published DLL (and wwwroot / static assets).
+// Railway Railpack starts `./out/BoardGamePlatform` from /app, so the default
+// content root is wrong and `/_framework/blazor.web.js` 404s. BaseDirectory fixes that.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory,
+});
 
 // Railway (and other proxies) send X-Forwarded-Proto=https. Without this, the
 // app thinks requests are HTTP, cookies/antiforgery break, and Blazor POSTs 400.
@@ -179,6 +186,9 @@ else
 
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+
+// Serve wwwroot files (css, images). Framework JS is mapped by MapStaticAssets.
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
