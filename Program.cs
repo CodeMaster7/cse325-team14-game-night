@@ -7,7 +7,14 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
+// Content root = folder that contains the published DLL (and wwwroot / static assets).
+// Railway Railpack starts `./out/BoardGamePlatform` from /app, so the default
+// content root is wrong and `/_framework/blazor.web.js` 404s. BaseDirectory fixes that.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory,
+});
 
 // Railway (and other proxies) send X-Forwarded-Proto=https. Without this, the
 // app thinks requests are HTTP, cookies/antiforgery break, and Blazor POSTs 400.
@@ -36,13 +43,11 @@ builder.Services.AddAuthentication(options =>
     })
     .AddIdentityCookies();
 
-// Every page requires login unless it has [AllowAnonymous] (landing, error, not-found).
-builder.Services.AddAuthorization(options =>
-{
-    options.FallbackPolicy = new AuthorizationPolicyBuilder()
-        .RequireAuthenticatedUser()
-        .Build();
-});
+// Do NOT use FallbackPolicy RequireAuthenticatedUser here.
+// That policy also blocked `/_framework/blazor.web.js` (302 → login), so Game Nights
+// Interactive Server and the browser console broke on Railway.
+// Protect signed-in pages with [Authorize] on each dashboard page instead.
+builder.Services.AddAuthorization();
 
 // Register EF Core + Neon (PostgreSQL).
 // Local: user-secrets "ConnectionStrings:DefaultConnection"
@@ -179,6 +184,9 @@ else
 
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+
+// Serve wwwroot files (css, images). Framework JS is mapped by MapStaticAssets.
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
