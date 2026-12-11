@@ -35,12 +35,23 @@ builder.Services.AddAuthorization(options =>
 });
 
 // Register EF Core + Neon (PostgreSQL).
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+// Local: user-secrets key "ConnectionStrings:DefaultConnection"
+// Railway: service variable "ConnectionStrings__DefaultConnection" (two underscores)
+// Also accept DATABASE_URL so a simple Railway variable name still works.
+var connectionString =
+    builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? builder.Configuration["ConnectionStrings:DefaultConnection"]
+    ?? Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+    ?? Environment.GetEnvironmentVariable("DATABASE_URL")
+    ?? Environment.GetEnvironmentVariable("NEON_CONNECTION_STRING");
+
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(
-        "Missing ConnectionStrings:DefaultConnection. " +
-        "For local work run: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<your-neon-url>\"");
+        "Missing database connection string. " +
+        "Local: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<neon-url>\". " +
+        "Railway: add a service variable named ConnectionStrings__DefaultConnection (two underscores) " +
+        "or DATABASE_URL with your Neon connection string.");
 }
 
 builder.Services.AddDbContext<AppDbContext>(options =>
