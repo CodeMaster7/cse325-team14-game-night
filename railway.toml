@@ -1,4 +1,10 @@
-# Railway start command: run from the publish folder so wwwroot + Blazor
-# framework files resolve next to the DLL (fixes /_framework/blazor.web.js 404).
+# Use the Dockerfile so publish output (including wwwroot/_framework) is complete.
+# Public domain target port should be 8080 (matches EXPOSE / ASPNETCORE_URLS).
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
 [deploy]
-startCommand = "bash -c 'cd out && ASPNETCORE_URLS=http://0.0.0.0:${PORT:-8080} ./BoardGamePlatform'"
+healthcheckPath = "/api/db-health"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"

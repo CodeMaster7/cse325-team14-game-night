@@ -7,13 +7,15 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-// Content root = folder that contains the published DLL (and wwwroot / static assets).
-// Railway Railpack starts `./out/BoardGamePlatform` from /app, so the default
-// content root is wrong and `/_framework/blazor.web.js` 404s. BaseDirectory fixes that.
+// Always use the published app folder (where the DLL + wwwroot live).
+// This keeps `/_framework/blazor.web.js` resolvable in Docker/Railway.
+var contentRoot = AppContext.BaseDirectory;
+var webRoot = Path.Combine(contentRoot, "wwwroot");
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
-    ContentRootPath = AppContext.BaseDirectory,
+    ContentRootPath = contentRoot,
+    WebRootPath = Directory.Exists(webRoot) ? webRoot : null,
 });
 
 // Railway (and other proxies) send X-Forwarded-Proto=https. Without this, the
@@ -223,6 +225,23 @@ app.MapGet("/api/db-health", async (AppDbContext db) =>
         games = await db.OwnedGames.CountAsync(),
         events = await db.GameEvents.CountAsync(),
         users = await db.Users.CountAsync(),
+    });
+}).AllowAnonymous();
+
+// Helps debug Railway static files (no secrets). Safe to leave for the class project.
+app.MapGet("/api/static-debug", (IWebHostEnvironment env) =>
+{
+    var frameworkDir = Path.Combine(env.WebRootPath ?? "", "_framework");
+    return Results.Ok(new
+    {
+        contentRoot = env.ContentRootPath,
+        webRoot = env.WebRootPath,
+        baseDirectory = AppContext.BaseDirectory,
+        frameworkDirExists = Directory.Exists(frameworkDir),
+        blazorWebJsExists = System.IO.File.Exists(Path.Combine(frameworkDir, "blazor.web.js")),
+        frameworkFiles = Directory.Exists(frameworkDir)
+            ? Directory.GetFiles(frameworkDir).Select(Path.GetFileName).OrderBy(f => f).ToArray()
+            : Array.Empty<string>(),
     });
 }).AllowAnonymous();
 
