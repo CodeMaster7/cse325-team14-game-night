@@ -35,23 +35,73 @@ builder.Services.AddAuthorization(options =>
 });
 
 // Register EF Core + Neon (PostgreSQL).
-// Local: user-secrets key "ConnectionStrings:DefaultConnection"
-// Railway: service variable "ConnectionStrings__DefaultConnection" (two underscores)
-// Also accept DATABASE_URL so a simple Railway variable name still works.
-var connectionString =
-    builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? builder.Configuration["ConnectionStrings:DefaultConnection"]
-    ?? Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
-    ?? Environment.GetEnvironmentVariable("DATABASE_URL")
-    ?? Environment.GetEnvironmentVariable("NEON_CONNECTION_STRING");
+// Local: user-secrets "ConnectionStrings:DefaultConnection"
+// Railway: service var ConnectionStrings__DefaultConnection OR DATABASE_URL
+// Use FirstNonEmpty (not ??) so an empty Railway variable does not block fallbacks.
+var connectionString = FirstNonEmpty(
+    builder.Configuration.GetConnectionString("DefaultConnection"),
+    builder.Configuration["ConnectionStrings:DefaultConnection"],
+    Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection"),
+    Environment.GetEnvironmentVariable("DATABASE_URL"),
+    Environment.GetEnvironmentVariable("NEON_CONNECTION_STRING"));
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {
+    // Names only — helps debug Railway without printing passwords.
+    var dbRelatedNames = Environment.GetEnvironmentVariables()
+        .Keys
+        .Cast<object>()
+        .Select(k => k.ToString() ?? "")
+        .Where(k =>
+            k.Contains("CONNECTION", StringComparison.OrdinalIgnoreCase)
+            || k.Contains("DATABASE", StringComparison.OrdinalIgnoreCase)
+            || k.Contains("NEON", StringComparison.OrdinalIgnoreCase))
+        .OrderBy(k => k)
+        .ToArray();
+
     throw new InvalidOperationException(
         "Missing database connection string. " +
         "Local: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<neon-url>\". " +
-        "Railway: add a service variable named ConnectionStrings__DefaultConnection (two underscores) " +
-        "or DATABASE_URL with your Neon connection string.");
+        "Railway: on the *service* Variables tab, set DATABASE_URL to your Neon Host=... string " +
+        "(value only — do not paste DATABASE_URL= into the value box). " +
+        "DB-related env names seen: " +
+        (dbRelatedNames.Length == 0 ? "(none)" : string.Join(", ", dbRelatedNames)));
+}
+
+// Returns the first real connection string. Also strips a mistaken "NAME=" prefix
+// if someone pasted "DATABASE_URL=Host=..." into the Railway value box.
+static string? FirstNonEmpty(params string?[] values)
+{
+    foreach (var raw in values)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            continue;
+        }
+
+        var cleaned = raw.Trim();
+        string[] accidentalPrefixes =
+        [
+            "DATABASE_URL=",
+            "ConnectionStrings__DefaultConnection=",
+            "NEON_CONNECTION_STRING=",
+        ];
+
+        foreach (var prefix in accidentalPrefixes)
+        {
+            if (cleaned.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                cleaned = cleaned[prefix.Length..].Trim();
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(cleaned))
+        {
+            return cleaned;
+        }
+    }
+
+    return null;
 }
 
 builder.Services.AddDbContext<AppDbContext>(options =>
